@@ -2,21 +2,8 @@ import { useCallback, useEffect, useState } from "react"
 import { Link, useLocation } from "wouter"
 import { useQueryClient } from "@tanstack/react-query"
 import {
-  ArrowRight,
-  Trophy,
-  Swords,
-  Crown,
-  Ticket,
-  Crosshair,
-  Target,
-  Gamepad2,
-  ChevronRight,
-  Star,
-  Flame,
-  Gift,
-  Loader2,
-  X,
-  Zap,
+  Swords, Trophy, Ticket, Crosshair, ChevronRight, Gift,
+  Loader2, X, Zap, Flame, Target, Crown, Gamepad2,
 } from "lucide-react"
 import {
   useGetMe,
@@ -25,19 +12,11 @@ import {
   getGetMeQueryKey,
 } from "@workspace/api-client-react"
 import { cn } from "@/lib/utils"
-import { Card } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { motion } from "framer-motion"
 import { useToast } from "@/hooks/use-toast"
-import arenaHero from "@/assets/arena-hero.jpg"
-import passHero from "@/assets/pass-hero.jpg"
 
-// ── Minimal typed fetch helper that piggybacks on the Telegram initData auth ──
-
-type TgWindow = Window & {
-  Telegram?: { WebApp?: { initData?: string } }
-}
+type TgWindow = Window & { Telegram?: { WebApp?: { initData?: string } } }
 
 async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   const tg = (window as TgWindow).Telegram?.WebApp
@@ -51,11 +30,7 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   return res.json() as Promise<T>
 }
 
-type QueueStatus = {
-  inQueue: boolean
-  joinedAt: string | null
-  totalInQueue: number
-}
+type QueueStatus = { inQueue: boolean; joinedAt: string | null; totalInQueue: number }
 
 export default function Home() {
   const [, setLocation] = useLocation()
@@ -71,8 +46,6 @@ export default function Home() {
   const wins = me?.wins || 0
   const winrate = participations > 0 ? Math.round((wins / participations) * 100) : 0
 
-  // ── Queue state ────────────────────────────────────────────────────────────
-
   const [queueStatus, setQueueStatus] = useState<QueueStatus | null>(null)
   const [isQueueLoading, setIsQueueLoading] = useState(false)
   const [queueSeconds, setQueueSeconds] = useState(0)
@@ -81,29 +54,19 @@ export default function Home() {
     try {
       const data = await apiFetch<QueueStatus>("/api/queue")
       setQueueStatus(data)
-    } catch {
-      // silently ignore
-    }
+    } catch { /* silently ignore */ }
   }, [])
 
-  // Initial queue status fetch
-  useEffect(() => {
-    fetchQueueStatus()
-  }, [fetchQueueStatus])
+  useEffect(() => { fetchQueueStatus() }, [fetchQueueStatus])
 
-  // Poll every 3 s while in queue; also check for a newly created match
   useEffect(() => {
-    if (!queueStatus?.inQueue) {
-      setQueueSeconds(0)
-      return
-    }
+    if (!queueStatus?.inQueue) { setQueueSeconds(0); return }
     const id = setInterval(async () => {
       await fetchQueueStatus()
       const prev = activeMatches.length
       const res = await refetchMatches()
       const next = res.data?.matches?.length ?? 0
       if (next > prev) {
-        // New match found — jump straight to it
         const newMatch = res.data?.matches?.[0]
         if (newMatch) setLocation(`/match/${newMatch.id}`)
       }
@@ -111,12 +74,8 @@ export default function Home() {
     return () => clearInterval(id)
   }, [queueStatus?.inQueue, activeMatches.length, fetchQueueStatus, refetchMatches, setLocation])
 
-  // Increment the display timer while searching
   useEffect(() => {
-    if (!queueStatus?.inQueue) {
-      setQueueSeconds(0)
-      return
-    }
+    if (!queueStatus?.inQueue) { setQueueSeconds(0); return }
     const start = queueStatus.joinedAt
       ? Math.floor((Date.now() - new Date(queueStatus.joinedAt).getTime()) / 1000)
       : 0
@@ -125,30 +84,20 @@ export default function Home() {
     return () => clearInterval(id)
   }, [queueStatus?.inQueue, queueStatus?.joinedAt])
 
-  const fmtTime = (s: number) => {
-    const m = Math.floor(s / 60)
-    const sec = s % 60
-    return `${m}:${sec.toString().padStart(2, "0")}`
-  }
+  const fmtTime = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`
 
   const handleJoinQueue = async () => {
     setIsQueueLoading(true)
     try {
       const data = await apiFetch<{ ok: boolean; matched: boolean; matchId: number | null }>(
-        "/api/queue/join",
-        { method: "POST" },
+        "/api/queue/join", { method: "POST" },
       )
-      if (data.matched && data.matchId) {
-        setLocation(`/match/${data.matchId}`)
-      } else {
-        await fetchQueueStatus()
-      }
+      if (data.matched && data.matchId) setLocation(`/match/${data.matchId}`)
+      else await fetchQueueStatus()
     } catch (err: unknown) {
       const msg = (err as { data?: { error?: string } })?.data?.error || "Не удалось войти в очередь"
       toast({ title: "Ошибка", description: msg, variant: "destructive" })
-    } finally {
-      setIsQueueLoading(false)
-    }
+    } finally { setIsQueueLoading(false) }
   }
 
   const handleLeaveQueue = async () => {
@@ -156,11 +105,7 @@ export default function Home() {
     try {
       await apiFetch("/api/queue/leave", { method: "POST" })
       setQueueStatus((prev) => (prev ? { ...prev, inQueue: false, joinedAt: null } : null))
-    } catch {
-      // silently ignore
-    } finally {
-      setIsQueueLoading(false)
-    }
+    } catch { /* ignore */ } finally { setIsQueueLoading(false) }
   }
 
   const handleClaimDaily = () => {
@@ -177,306 +122,298 @@ export default function Home() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:py-8 space-y-8">
+    <div className="mx-auto w-full max-w-2xl px-4 py-6 space-y-5">
 
-      {/* Daily Reward Banner */}
-      {!isLoading && me && (
-        <Card className="rounded-3xl border-primary/30 bg-card shadow-sm p-4 relative overflow-hidden flex items-center justify-between gap-4">
-          <div className="absolute inset-0 bg-gradient-to-r from-primary/10 to-transparent pointer-events-none" />
-          <div className="relative z-10 flex flex-col gap-1">
-            <h3 className="font-display font-black text-white uppercase flex items-center gap-1.5">
-              <Gift className="w-4 h-4 text-primary" />
-              {me.dailyAvailable ? `Ежедневная награда: +${me.dailyReward} ₽` : "Награда получена"}
-            </h3>
-            {me.dailyAvailable ? (
-              <span className="text-xs font-bold text-primary flex items-center gap-1">
-                <Flame className="w-3.5 h-3.5" /> Серия: {me.dailyStreak} дней
-              </span>
-            ) : (
-              <span className="text-xs font-medium text-muted-foreground">
-                Возвращайтесь завтра, чтобы продолжить серию ({me.dailyStreak} 🔥)
-              </span>
-            )}
+      {/* Daily Reward */}
+      {!isLoading && me && me.dailyAvailable && (
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex items-center justify-between rounded-full px-4 py-2.5"
+          style={{
+            background: 'rgba(245,166,35,0.08)',
+            border: '1px solid rgba(245,166,35,0.2)',
+            boxShadow: '0 8px 32px -4px rgba(245,166,35,0.1)',
+          }}
+        >
+          <div className="flex items-center gap-2.5">
+            <Gift className="w-4 h-4 flex-shrink-0" style={{ color: '#F5A623' }} />
+            <span className="text-sm font-medium text-white/90">
+              Ежедневная: <span className="font-bold" style={{ color: '#F5A623' }}>+{me.dailyReward} ₽</span>
+              {me.dailyStreak > 1 && (
+                <span className="ml-1.5 text-white/50 text-xs">· {me.dailyStreak} <Flame className="inline w-3 h-3" /></span>
+              )}
+            </span>
           </div>
-          {me.dailyAvailable && (
-            <Button
-              onClick={handleClaimDaily}
-              disabled={claimDaily.isPending}
-              className="relative z-10 rounded-xl font-black bg-primary text-primary-foreground hover:bg-primary/90 uppercase h-10 px-4"
-            >
-              Забрать
-            </Button>
-          )}
-        </Card>
+          <button
+            onClick={handleClaimDaily}
+            disabled={claimDaily.isPending}
+            className="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full transition-all active:scale-95"
+            style={{ background: 'linear-gradient(135deg, #F5A623, #E38A0E)', color: '#080C18' }}
+          >
+            Забрать
+          </button>
+        </motion.div>
       )}
 
-      {/* Hero Stats Card */}
+      {/* Hero Player Card */}
       {isLoading || !me ? (
-        <Skeleton className="h-44 w-full rounded-3xl" />
+        <Skeleton className="h-52 w-full rounded-3xl" />
       ) : (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
+          className="relative rounded-3xl p-6 overflow-hidden"
+          style={{
+            background: 'rgba(16,21,36,0.7)',
+            border: '1px solid rgba(255,255,255,0.06)',
+            backdropFilter: 'blur(24px)',
+          }}
         >
-          <Card className="relative overflow-hidden rounded-3xl border-none p-6 text-white shadow-lg">
-            <div
-              className="absolute inset-0 bg-cover bg-center opacity-60 mix-blend-overlay"
-              style={{ backgroundImage: `url(${arenaHero})` }}
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-card via-card/90 to-card/40" />
+          {/* Ambient glow */}
+          <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full pointer-events-none"
+            style={{ background: 'radial-gradient(circle, rgba(245,166,35,0.18) 0%, transparent 70%)' }} />
 
-            <div className="relative z-10 flex flex-col gap-5">
-              <div className="flex items-center gap-4">
-                <div className="relative">
-                  {me.avatar ? (
-                    <img
-                      src={me.avatar}
-                      alt="Avatar"
-                      className="h-16 w-16 rounded-2xl object-cover ring-2 ring-primary/50"
-                    />
-                  ) : (
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary text-2xl font-black text-primary-foreground">
-                      {me.username?.charAt(0).toUpperCase() || "U"}
-                    </div>
-                  )}
-                  {me.verified && (
-                    <div className="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-primary ring-2 ring-card shadow-sm">
-                      <svg
-                        className="h-3.5 w-3.5 text-primary-foreground"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={4}
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                      </svg>
-                    </div>
-                  )}
-                </div>
-                <div className="flex-1">
-                  <h1 className="font-display text-2xl font-black sticker-text text-white">
-                    {me.registered ? me.gameNickname : me.username}
-                  </h1>
-                  <div className="flex items-center gap-3">
-                    {me.registered && (
-                      <span className="text-sm font-mono text-white/60">ID: {me.gameId}</span>
-                    )}
-                    <span className="flex items-center gap-1 text-sm font-black text-primary uppercase bg-primary/10 px-2 py-0.5 rounded-md">
-                      <Star className="w-3.5 h-3.5" /> {me.rating || 1000}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-4 gap-2">
-                <div className="rounded-xl bg-black/40 px-2 py-3 text-center border border-white/5 backdrop-blur-md">
-                  <div className="text-[10px] font-bold text-white/60 mb-1 flex items-center justify-center gap-1">
-                    <Target className="w-3 h-3 text-primary" /> К/Д
-                  </div>
-                  <div className="font-display text-lg font-black">
-                    {me.kd != null ? me.kd.toFixed(2) : "0.00"}
-                  </div>
-                </div>
-                <div className="rounded-xl bg-black/40 px-2 py-3 text-center border border-white/5 backdrop-blur-md">
-                  <div className="text-[10px] font-bold text-white/60 mb-1 flex items-center justify-center gap-1">
-                    <Trophy className="w-3 h-3 text-primary" /> ПОБЕДЫ
-                  </div>
-                  <div className="font-display text-lg font-black">{me.wins || 0}</div>
-                </div>
-                <div className="rounded-xl bg-black/40 px-2 py-3 text-center border border-white/5 backdrop-blur-md">
-                  <div className="text-[10px] font-bold text-white/60 mb-1 flex items-center justify-center gap-1">
-                    <Crosshair className="w-3 h-3 text-primary" /> ИГРЫ
-                  </div>
-                  <div className="font-display text-lg font-black">{me.participations || 0}</div>
-                </div>
-                <div className="rounded-xl bg-black/40 px-2 py-3 text-center border border-white/5 backdrop-blur-md">
-                  <div className="text-[10px] font-bold text-white/60 mb-1 flex items-center justify-center gap-1">
-                    <Crown className="w-3 h-3 text-primary" /> ВИНРЕЙТ
-                  </div>
-                  <div className="font-display text-lg font-black">{winrate}%</div>
-                </div>
+          <div className="relative z-10 flex items-center gap-4 mb-6">
+            {/* Avatar */}
+            <div className="p-[2px] rounded-2xl flex-shrink-0"
+              style={{ background: 'linear-gradient(135deg, #F5A623 0%, rgba(245,166,35,0.1) 100%)' }}>
+              <div className="w-16 h-16 rounded-[14px] overflow-hidden flex items-center justify-center"
+                style={{ background: '#080C18' }}>
+                {me.avatar ? (
+                  <img src={me.avatar} alt="Avatar" className="h-full w-full object-cover" />
+                ) : (
+                  <span className="text-2xl font-bold text-white">
+                    {me.username?.charAt(0).toUpperCase() || "U"}
+                  </span>
+                )}
               </div>
             </div>
-          </Card>
+
+            <div className="flex-1 min-w-0">
+              <h1 className="font-display text-xl font-bold text-white truncate">
+                {me.registered ? me.gameNickname : me.username}
+              </h1>
+              <div className="flex items-center gap-2 mt-1">
+                {me.registered && (
+                  <span className="text-xs text-white/40 font-mono">ID {me.gameId}</span>
+                )}
+                <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-md"
+                  style={{ background: 'rgba(245,166,35,0.12)', color: '#F5A623', border: '1px solid rgba(245,166,35,0.2)' }}>
+                  ★ {me.rating || 1000}
+                </span>
+              </div>
+            </div>
+
+            {me.verified && (
+              <div className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center"
+                style={{ background: 'linear-gradient(135deg, #F5A623, #E38A0E)' }}>
+                <svg className="h-3.5 w-3.5" style={{ color: '#080C18' }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+            )}
+          </div>
+
+          {/* Stats */}
+          <div className="relative z-10 grid grid-cols-4 gap-2">
+            {[
+              { label: "K/D", value: me.kd != null ? me.kd.toFixed(2) : "0.00", icon: Target },
+              { label: "Победы", value: String(me.wins || 0), icon: Trophy },
+              { label: "Игры", value: String(participations), icon: Crosshair },
+              { label: "Винрейт", value: `${winrate}%`, icon: Crown, gold: true },
+            ].map(({ label, value, icon: Icon, gold }) => (
+              <div key={label} className="flex flex-col items-center py-3 rounded-2xl"
+                style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.04)' }}>
+                <Icon className={cn("w-3 h-3 mb-1.5", gold ? "text-[#F5A623]" : "text-white/40")} />
+                <span className={cn("text-lg font-bold leading-none", gold ? "text-[#F5A623]" : "text-white")}
+                  style={gold ? { textShadow: '0 0 12px rgba(245,166,35,0.4)' } : {}}>
+                  {value}
+                </span>
+                <span className="text-[9px] font-semibold uppercase tracking-wider text-white/35 mt-1">{label}</span>
+              </div>
+            ))}
+          </div>
         </motion.div>
       )}
 
       {/* Active Matches */}
       {activeMatches.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-display text-xl font-black flex items-center gap-2 text-white uppercase sticker-text">
-            <Gamepad2 className="h-5 w-5 text-primary" /> МОИ МАТЧИ
-          </h2>
-          <div className="grid gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-0.5 h-4 rounded-full" style={{ background: '#F5A623', boxShadow: '0 0 8px rgba(245,166,35,0.8)' }} />
+            <h2 className="text-xs font-bold text-white/60 tracking-[0.18em] uppercase">Мои матчи</h2>
+          </div>
+          <div className="grid gap-2">
             {activeMatches.map((m) => (
               <Link key={m.id} href={`/match/${m.id}`}>
-                <Card className="relative overflow-hidden rounded-2xl border-primary/50 bg-primary/5 p-4 transition-all hover:bg-primary/10 shadow-[0_0_15px_rgba(255,140,0,0.15)] flex items-center justify-between cursor-pointer">
-                  <div className="flex flex-col">
-                    <span className="text-[10px] font-black text-primary uppercase tracking-wider mb-1">
-                      ОЖИДАЕТ ДЕЙСТВИЯ
-                    </span>
-                    <h3 className="font-bold text-white text-sm">Матч #{m.id}</h3>
-                    <p className="text-xs text-muted-foreground mt-0.5">{m.tournamentTitle}</p>
+                <div className="flex items-center justify-between p-4 rounded-2xl transition-all active:scale-[0.98] cursor-pointer"
+                  style={{
+                    background: 'rgba(245,166,35,0.07)',
+                    border: '1px solid rgba(245,166,35,0.2)',
+                    boxShadow: '0 4px 20px rgba(245,166,35,0.08)',
+                  }}>
+                  <div className="flex items-center gap-3">
+                    <Gamepad2 className="w-5 h-5 flex-shrink-0" style={{ color: '#F5A623' }} />
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-wider" style={{ color: '#F5A623' }}>Ожидает действия</p>
+                      <h3 className="font-semibold text-white text-sm">Матч #{m.id}</h3>
+                    </div>
                   </div>
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                    <ChevronRight className="h-5 w-5" />
-                  </div>
-                </Card>
+                  <ChevronRight className="w-4 h-4 text-white/30" />
+                </div>
               </Link>
             ))}
           </div>
         </section>
       )}
 
-      {/* Arena Pass Entry */}
+      {/* Battle Pass */}
       <Link href="/pass">
-        <Card className="relative overflow-hidden flex items-center gap-4 rounded-3xl border-border p-4 transition-all hover:scale-[1.02] active:scale-[0.98] shadow-sm bg-card">
-          <div
-            className="absolute inset-0 bg-cover bg-center opacity-20"
-            style={{ backgroundImage: `url(${passHero})` }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-card to-card/50 mix-blend-multiply" />
-          <div className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary border border-primary/20">
-            <Ticket className="h-6 w-6" />
+        <div className="relative flex items-center gap-4 p-4 rounded-2xl overflow-hidden transition-all active:scale-[0.98] cursor-pointer"
+          style={{
+            background: 'rgba(16,13,11,0.8)',
+            border: '1px solid rgba(245,166,35,0.18)',
+          }}>
+          {/* Diagonal stripe */}
+          <div className="absolute inset-0 opacity-10 pointer-events-none"
+            style={{ backgroundImage: 'repeating-linear-gradient(-45deg, transparent, transparent 10px, #F5A623 10px, #F5A623 11px)' }} />
+          <div className="absolute inset-0 pointer-events-none"
+            style={{ background: 'linear-gradient(to right, rgba(16,13,11,0.95), rgba(16,13,11,0.6) 60%, transparent)' }} />
+
+          <div className="relative z-10 flex-shrink-0 w-12 h-12 rounded-2xl flex items-center justify-center"
+            style={{ background: 'linear-gradient(135deg, #F5A623, #B06B08)', boxShadow: '0 8px 20px rgba(245,166,35,0.3)' }}>
+            <Ticket className="w-6 h-6" style={{ color: '#080C18' }} />
           </div>
           <div className="relative z-10 flex-1">
-            <h3 className="font-display font-black text-foreground uppercase">Battle Pass</h3>
-            <p className="text-xs text-muted-foreground font-medium">Боевые задачи и награды</p>
+            <h3 className="font-display font-bold text-white">Battle Pass</h3>
+            <p className="text-xs text-white/50 mt-0.5">Боевые задачи и награды</p>
           </div>
-          <ArrowRight className="relative z-10 h-5 w-5 text-primary" />
-        </Card>
+          <ChevronRight className="relative z-10 w-4 h-4 text-white/30" />
+        </div>
       </Link>
 
-      {/* FACEIT 1v1 Queue */}
+      {/* FACEIT Queue */}
       <section className="space-y-4">
-        <h2 className="font-display text-xl font-black flex items-center gap-2 text-white uppercase sticker-text">
-          <Swords className="h-5 w-5 text-primary" /> БЫСТРЫЙ МАТЧ
-        </h2>
+        <div className="flex items-center gap-2.5">
+          <div className="w-0.5 h-4 rounded-full" style={{ background: '#F5A623', boxShadow: '0 0 8px rgba(245,166,35,0.8)' }} />
+          <h2 className="text-xs font-bold text-white/60 tracking-[0.18em] uppercase">Быстрый матч</h2>
+        </div>
 
         {queueStatus?.inQueue ? (
-          /* ── Searching card ─────────────────────────────────────────── */
           <motion.div
             initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.25 }}
+            className="relative rounded-3xl p-6 overflow-hidden"
+            style={{
+              background: 'rgba(16,21,36,0.7)',
+              border: '1px solid rgba(245,166,35,0.3)',
+              backdropFilter: 'blur(24px)',
+              boxShadow: '0 0 40px rgba(245,166,35,0.1)',
+            }}
           >
-            <Card className="relative overflow-hidden rounded-3xl border-primary/60 bg-primary/5 p-6 shadow-[0_0_30px_rgba(255,140,0,0.2)]">
-              {/* animated gradient pulse */}
-              <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
-                <motion.div
-                  className="absolute inset-0 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent"
-                  animate={{ x: ["0%", "100%", "0%"] }}
-                  transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-                />
-              </div>
-
-              <div className="relative z-10 flex flex-col items-center gap-5 py-2">
-                <div className="flex items-center gap-3">
-                  <div className="relative">
-                    <Loader2 className="h-8 w-8 text-primary animate-spin" />
-                    <div className="absolute inset-0 rounded-full bg-primary/20 blur-sm" />
-                  </div>
-                  <div>
-                    <p className="font-display font-black text-xl text-white uppercase">
-                      Поиск противника…
-                    </p>
-                    <p className="text-sm text-primary font-bold tabular-nums">
-                      {fmtTime(queueSeconds)}
-                    </p>
-                  </div>
+            <motion.div
+              className="absolute inset-0 pointer-events-none"
+              style={{ background: 'linear-gradient(90deg, rgba(245,166,35,0.08), transparent, rgba(245,166,35,0.08))' }}
+              animate={{ x: ["0%", "100%", "0%"] }}
+              transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
+            />
+            <div className="relative z-10 flex flex-col items-center gap-4 py-2">
+              <div className="flex items-center gap-3">
+                <div className="relative">
+                  <Loader2 className="h-7 w-7 animate-spin" style={{ color: '#F5A623' }} />
+                  <div className="absolute inset-0 rounded-full blur-md" style={{ background: 'rgba(245,166,35,0.2)' }} />
                 </div>
-
-                {(queueStatus.totalInQueue ?? 0) > 0 && (
-                  <p className="text-xs text-muted-foreground">
-                    В очереди: {queueStatus.totalInQueue} игр.
-                  </p>
-                )}
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleLeaveQueue}
-                  disabled={isQueueLoading}
-                  className="rounded-xl border-destructive/50 text-destructive hover:bg-destructive/10 font-bold uppercase gap-2"
-                >
-                  <X className="h-4 w-4" />
-                  Отменить поиск
-                </Button>
+                <div>
+                  <p className="font-display font-bold text-lg text-white uppercase">Поиск противника…</p>
+                  <p className="text-sm font-bold tabular-nums" style={{ color: '#F5A623' }}>{fmtTime(queueSeconds)}</p>
+                </div>
               </div>
-            </Card>
+              {(queueStatus.totalInQueue ?? 0) > 0 && (
+                <p className="text-xs text-white/40">В очереди: {queueStatus.totalInQueue} игр.</p>
+              )}
+              <button
+                onClick={handleLeaveQueue}
+                disabled={isQueueLoading}
+                className="flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold uppercase transition-all active:scale-95"
+                style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: 'rgb(239,68,68)' }}
+              >
+                <X className="h-4 w-4" /> Отменить поиск
+              </button>
+            </div>
           </motion.div>
         ) : (
-          /* ── Idle / Find Match card ─────────────────────────────────── */
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25 }}
+            className="relative rounded-3xl p-5 overflow-hidden"
+            style={{
+              background: 'rgba(16,21,36,0.6)',
+              border: '1px solid rgba(255,255,255,0.06)',
+              backdropFilter: 'blur(24px)',
+            }}
           >
-            <Card
-              className={cn(
-                "group relative overflow-hidden rounded-3xl border-border bg-card p-6 transition-all",
-                "hover:border-primary/40 hover:shadow-[0_0_20px_rgba(255,140,0,0.12)]",
-              )}
-            >
-              <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 pointer-events-none"
+              style={{ background: 'radial-gradient(ellipse at 50% 100%, rgba(245,166,35,0.08) 0%, transparent 70%)' }} />
 
-              <div className="relative z-10 flex flex-col gap-5">
-                {/* header */}
-                <div className="flex items-start justify-between">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center rounded-lg px-2 py-0.5 text-xs font-black uppercase bg-secondary text-secondary-foreground border border-border/50">
-                        <Swords className="mr-1 h-3 w-3" /> 1v1
-                      </span>
-                      <span className="inline-flex items-center rounded-lg px-2 py-0.5 text-xs font-black uppercase bg-primary/10 text-primary border border-primary/20">
-                        <Zap className="mr-1 h-3 w-3" /> FACEIT
-                      </span>
-                    </div>
-                    <h3 className="font-display text-lg font-black leading-tight uppercase text-white">
-                      Случайный соперник
-                    </h3>
-                  </div>
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary border border-primary/20">
-                    <Crosshair className="h-5 w-5" />
-                  </div>
-                </div>
-
-                {/* stats row */}
-                <div className="flex items-center justify-between">
-                  <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase">
-                      ОЧЕРЕДЬ
+            <div className="relative z-10 flex flex-col gap-4">
+              <div className="flex items-start justify-between">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-bold uppercase"
+                      style={{ background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.6)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                      <Swords className="w-2.5 h-2.5" /> 1v1
                     </span>
-                    <span className="font-black text-primary text-sm">
-                      {queueStatus?.totalInQueue != null
-                        ? `${queueStatus.totalInQueue} онлайн`
-                        : "—"}
+                    <span className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-bold uppercase"
+                      style={{ background: 'rgba(245,166,35,0.1)', color: '#F5A623', border: '1px solid rgba(245,166,35,0.2)' }}>
+                      <Zap className="w-2.5 h-2.5" /> FACEIT
                     </span>
                   </div>
-                  <div className="flex flex-col items-end">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase">ФОРМАТ</span>
-                    <span className="font-bold text-sm text-white">Standoff 2 · 1v1</span>
-                  </div>
+                  <h3 className="font-display text-lg font-bold text-white leading-tight">Случайный соперник</h3>
                 </div>
-
-                {/* CTA */}
-                <Button
-                  onClick={handleJoinQueue}
-                  disabled={isQueueLoading || !me?.registered}
-                  className="w-full rounded-2xl h-12 font-display font-black text-base uppercase bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_4px_20px_rgba(255,140,0,0.3)] transition-all gap-2"
-                >
-                  {isQueueLoading ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : (
-                    <>
-                      <Swords className="h-5 w-5" />
-                      {me?.registered ? "Найти матч" : "Укажите ник в профиле"}
-                    </>
-                  )}
-                </Button>
+                <div className="flex-shrink-0 w-10 h-10 rounded-2xl flex items-center justify-center"
+                  style={{ background: 'rgba(245,166,35,0.1)', border: '1px solid rgba(245,166,35,0.15)' }}>
+                  <Crosshair className="w-5 h-5" style={{ color: '#F5A623' }} />
+                </div>
               </div>
-            </Card>
+
+              <div className="flex items-center justify-between px-1">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-white/40">Очередь</p>
+                  <p className="font-bold text-sm mt-0.5" style={{ color: '#F5A623' }}>
+                    {queueStatus?.totalInQueue != null ? `${queueStatus.totalInQueue} онлайн` : "—"}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-white/40">Формат</p>
+                  <p className="font-semibold text-sm text-white mt-0.5">Standoff 2 · 1v1</p>
+                </div>
+              </div>
+
+              <button
+                onClick={handleJoinQueue}
+                disabled={isQueueLoading || !me?.registered}
+                className="relative w-full overflow-hidden rounded-full py-4 flex items-center justify-center gap-3 transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+                style={{
+                  background: 'linear-gradient(135deg, #F5A623, #E38A0E)',
+                  boxShadow: '0 12px 40px -8px rgba(245,166,35,0.5)',
+                }}
+              >
+                <div className="absolute inset-0 pointer-events-none"
+                  style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.12), transparent)' }} />
+                {isQueueLoading ? (
+                  <Loader2 className="h-5 w-5 animate-spin text-[#080C18] relative z-10" />
+                ) : (
+                  <>
+                    <Swords className="h-5 w-5 text-[#080C18] relative z-10" />
+                    <span className="text-base font-extrabold text-[#080C18] uppercase tracking-wide relative z-10">
+                      {me?.registered ? "Найти матч" : "Укажите ник в профиле"}
+                    </span>
+                  </>
+                )}
+              </button>
+            </div>
           </motion.div>
         )}
       </section>
