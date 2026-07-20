@@ -1,157 +1,157 @@
 import * as React from "react"
 import { useParams, Link } from "wouter"
 import { useGetPlayerProfile } from "@workspace/api-client-react"
-import { Loader2, ArrowLeft, Activity, Star, Gamepad2, Swords } from "lucide-react"
+import { Loader2, ArrowLeft, Star, Swords, Activity, Trophy } from "lucide-react"
 import { cn, formatDate } from "@/lib/utils"
-import { Card } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
 import { RankBadge } from "@/lib/rank"
+
+function StatCell({ label, value, gold }: { label: string; value: string; gold?: boolean }) {
+  return (
+    <div className="flex flex-col items-center py-3 rounded-2xl" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.04)' }}>
+      <span className={cn("text-xl font-bold leading-none", gold ? "text-[#F5A623]" : "text-white")}
+        style={gold ? { textShadow: '0 0 16px rgba(245,166,35,0.4)' } : {}}>
+        {value}
+      </span>
+      <span className="text-[9px] font-semibold uppercase tracking-wider text-white/35 mt-1">{label}</span>
+    </div>
+  )
+}
 
 export default function PlayerProfile() {
   const { id } = useParams()
-  const playerId = Number(id)
-  const { data: p, isLoading, error } = useGetPlayerProfile(playerId)
+  const { data: p, isLoading, error } = useGetPlayerProfile(Number(id))
 
   if (isLoading) {
     return (
       <div className="flex min-h-[80vh] items-center justify-center">
-        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+        <Loader2 className="h-8 w-8 animate-spin" style={{ color: '#F5A623' }} />
       </div>
     )
   }
 
   if (error || !p) {
     return (
-      <div className="flex min-h-[80vh] flex-col items-center justify-center text-center px-4">
-        <h2 className="text-xl font-bold mb-2">Игрок не найден</h2>
-        <Button variant="outline" onClick={() => window.history.back()} className="rounded-xl mt-4">Назад</Button>
+      <div className="flex min-h-[80vh] flex-col items-center justify-center text-center px-6 gap-4">
+        <p className="text-white/50 font-semibold">Игрок не найден</p>
+        <button onClick={() => window.history.back()}
+          className="px-5 py-2.5 rounded-xl text-sm font-bold text-white"
+          style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)' }}>
+          Назад
+        </button>
       </div>
     )
   }
 
+  const participations = (p.wins || 0) + (p.losses || 0)
+
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:py-8 space-y-8">
-      <Button variant="ghost" size="sm" onClick={() => window.history.back()} className="h-8 rounded-xl px-2 text-muted-foreground hover:text-white -ml-2 mb-2">
-        <ArrowLeft className="w-4 h-4 mr-1.5" /> Назад
-      </Button>
+    <div className="mx-auto w-full max-w-2xl px-4 py-6 space-y-6">
+      {/* Back */}
+      <button onClick={() => window.history.back()}
+        className="flex items-center gap-1.5 text-sm text-white/40 hover:text-white transition-colors -ml-1">
+        <ArrowLeft className="w-4 h-4" /> Назад
+      </button>
 
-      {/* Identity */}
-      <Card className="relative overflow-hidden flex flex-col items-center gap-4 rounded-3xl border-none p-6 shadow-xl bg-card">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent pointer-events-none" />
-        
-        <div className="relative h-24 w-24 overflow-hidden rounded-2xl ring-4 ring-card shadow-lg">
-          {p.avatar ? (
-            <img src={p.avatar} alt="Avatar" className="h-full w-full object-cover" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-primary text-4xl font-black text-primary-foreground">
-              {p.nickname.charAt(0).toUpperCase()}
+      {/* Hero */}
+      <div className="relative rounded-3xl p-6 flex flex-col items-center gap-4 overflow-hidden"
+        style={{ background: 'rgba(16,21,36,0.6)', border: '1px solid rgba(255,255,255,0.06)', backdropFilter: 'blur(20px)' }}>
+        <div className="absolute -top-20 -right-20 w-56 h-56 rounded-full pointer-events-none"
+          style={{ background: 'radial-gradient(circle, rgba(245,166,35,0.12) 0%, transparent 70%)' }} />
+
+        <div className="relative z-10">
+          <div className="p-[2px] rounded-2xl" style={{ background: 'linear-gradient(135deg, #F5A623 0%, rgba(245,166,35,0.2) 100%)' }}>
+            <div className="w-24 h-24 rounded-[14px] overflow-hidden flex items-center justify-center" style={{ background: '#080C18' }}>
+              {p.avatar
+                ? <img src={p.avatar} alt="" className="h-full w-full object-cover" />
+                : <span className="text-4xl font-bold text-white">{(p.nickname || "?").charAt(0).toUpperCase()}</span>
+              }
             </div>
-          )}
+          </div>
           {p.verified && (
-            <div className="absolute -bottom-2 -right-2 flex h-8 w-8 items-center justify-center rounded-full bg-primary ring-4 ring-card shadow-sm z-10">
-              <svg className="h-4 w-4 text-primary-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={4}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+            <div className="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-full flex items-center justify-center ring-2 ring-[#080C18]"
+              style={{ background: 'linear-gradient(135deg, #F5A623, #E38A0E)' }}>
+              <svg className="h-3.5 w-3.5 text-[#080C18]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
             </div>
           )}
         </div>
-        
-        <div className="text-center z-10 flex flex-col items-center">
-          <h1 className="font-display text-2xl font-black sticker-text text-white uppercase">
-            {p.nickname}
-          </h1>
-          {p.favoriteGame && (
-            <span className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-muted-foreground bg-secondary/50 px-2 py-0.5 rounded-md">
-              <Gamepad2 className="w-3.5 h-3.5" /> {p.favoriteGame}
-            </span>
-          )}
-        </div>
-      </Card>
 
-      {/* Stats Board */}
-      <section className="space-y-4">
-        <h2 className="font-display text-xl font-black flex items-center gap-2 sticker-text text-white uppercase">
-          <Activity className="h-5 w-5 text-primary" /> СТАТИСТИКА
-        </h2>
-        <Card className="rounded-3xl border-border bg-card p-4 shadow-sm">
-          <div className="grid grid-cols-3 gap-3 mb-4">
-            <div className="bg-secondary/40 p-3 rounded-2xl border border-border/50 text-center flex flex-col items-center justify-center">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase block mb-1">РЕЙТИНГ</span>
-              <div className="font-display font-black text-xl text-primary flex items-center justify-center gap-1"><Star className="w-4 h-4" /> {p.rating || 1000}</div>
-              <RankBadge rating={p.rating || 1000} className="mt-1" />
+        <div className="relative z-10 text-center">
+          <h1 className="font-display text-2xl font-bold text-white uppercase">{p.nickname}</h1>
+          <div className="flex items-center justify-center gap-2 mt-1.5 flex-wrap">
+            <div className="flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold"
+              style={{ background: 'rgba(245,166,35,0.1)', color: '#F5A623', border: '1px solid rgba(245,166,35,0.2)' }}>
+              <Star className="w-3 h-3" /> {p.rating || 1000}
             </div>
-            <div className="bg-secondary/40 p-3 rounded-2xl border border-border/50 text-center flex flex-col items-center justify-center">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase block mb-1">WIN RATE</span>
-              <span className="font-display font-black text-xl text-white">{p.winrate || 0}%</span>
-            </div>
-            <div className="bg-secondary/40 p-3 rounded-2xl border border-border/50 text-center flex flex-col items-center justify-center">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase block mb-1">K/D</span>
-              <span className="font-display font-black text-xl text-white">{p.kd != null ? p.kd.toFixed(2) : "0.00"}</span>
-            </div>
+            <RankBadge rating={p.rating || 1000} />
           </div>
-          
-          <div className="grid grid-cols-3 gap-y-3 gap-x-2 text-center text-sm font-medium border-t border-border/50 pt-4">
-            <div>
-              <span className="block text-[10px] font-bold text-muted-foreground uppercase mb-0.5">Убийства</span>
-              <span className="text-white">{p.kills || 0}</span>
-            </div>
-            <div>
-              <span className="block text-[10px] font-bold text-muted-foreground uppercase mb-0.5">Смерти</span>
-              <span className="text-white">{p.deaths || 0}</span>
-            </div>
-            <div>
-              <span className="block text-[10px] font-bold text-muted-foreground uppercase mb-0.5">Ассисты</span>
-              <span className="text-white">{p.assists || 0}</span>
-            </div>
-            
-            <div>
-              <span className="block text-[10px] font-bold text-muted-foreground uppercase mb-0.5 mt-2 text-green-500">Победы</span>
-              <span className="text-white">{p.wins || 0}</span>
-            </div>
-            <div>
-              <span className="block text-[10px] font-bold text-muted-foreground uppercase mb-0.5 mt-2">Матчи</span>
-              <span className="text-white">{(p.wins || 0) + (p.losses || 0)}</span>
-            </div>
-            <div>
-              <span className="block text-[10px] font-bold text-muted-foreground uppercase mb-0.5 mt-2 text-red-500">Поражения</span>
-              <span className="text-white">{p.losses || 0}</span>
-            </div>
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div>
+        <div className="flex items-center gap-2.5 mb-3">
+          <div className="w-0.5 h-4 rounded-full" style={{ background: '#F5A623', boxShadow: '0 0 8px rgba(245,166,35,0.8)' }} />
+          <h2 className="text-xs font-bold text-white/55 tracking-[0.18em] uppercase flex items-center gap-1.5">
+            <Activity className="w-3.5 h-3.5" /> Статистика
+          </h2>
+        </div>
+        <div className="rounded-3xl p-4" style={{ background: 'rgba(16,21,36,0.6)', border: '1px solid rgba(255,255,255,0.06)' }}>
+          <div className="grid grid-cols-3 gap-2 mb-2">
+            <StatCell label="Рейтинг" value={String(p.rating || 1000)} gold />
+            <StatCell label="Винрейт" value={`${p.winrate || 0}%`} />
+            <StatCell label="K/D" value={p.kd != null ? p.kd.toFixed(2) : "0.00"} />
           </div>
-        </Card>
-      </section>
+          <div className="grid grid-cols-5 gap-1.5 pt-2" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+            {[
+              { label: "Победы", value: String(p.wins || 0), color: '#4ade80' },
+              { label: "Пораж.", value: String(p.losses || 0), color: '#f87171' },
+              { label: "Матчи", value: String(participations) },
+              { label: "Убийств", value: String(p.kills || 0) },
+              { label: "Смертей", value: String(p.deaths || 0) },
+            ].map(({ label, value, color }) => (
+              <div key={label} className="flex flex-col items-center py-2 rounded-xl" style={{ background: 'rgba(0,0,0,0.2)' }}>
+                <span className="text-sm font-bold text-white" style={color ? { color } : {}}>{value}</span>
+                <span className="text-[8px] font-semibold uppercase tracking-wide text-white/30 mt-0.5">{label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
 
       {/* Match History */}
       {p.matches && p.matches.length > 0 && (
-        <section className="space-y-4">
-          <h2 className="font-display text-xl font-black flex items-center gap-2 sticker-text text-white uppercase">
-            <Swords className="h-5 w-5 text-primary" /> ПОСЛЕДНИЕ МАТЧИ
-          </h2>
-          <div className="grid gap-3">
-            {p.matches.slice(0, 10).map(m => (
+        <div>
+          <div className="flex items-center gap-2.5 mb-3">
+            <div className="w-0.5 h-4 rounded-full" style={{ background: '#F5A623', boxShadow: '0 0 8px rgba(245,166,35,0.8)' }} />
+            <h2 className="text-xs font-bold text-white/55 tracking-[0.18em] uppercase flex items-center gap-1.5">
+              <Swords className="w-3.5 h-3.5" /> Последние матчи
+            </h2>
+          </div>
+          <div className="space-y-2">
+            {p.matches.slice(0, 10).map((m: any) => (
               <Link key={m.matchId} href={`/match/${m.matchId}`}>
-                <Card className="p-3 rounded-2xl border-border bg-card shadow-sm flex items-center justify-between hover:bg-secondary/20 transition-colors cursor-pointer">
-                  <div className="flex flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                      <span className={cn("text-[10px] font-black uppercase px-2 py-0.5 rounded-md", m.won ? "bg-green-500/20 text-green-500" : "bg-red-500/20 text-red-500")}>
-                        {m.won ? "Победа" : "Поражение"}
-                      </span>
-                      <span className="text-xs font-bold text-white uppercase">Матч #{m.matchId}</span>
-                    </div>
-                    <span className="text-[10px] text-muted-foreground">{formatDate(m.createdAt)}</span>
-                  </div>
-                  
+                <div className="flex items-center justify-between px-4 py-3 rounded-2xl transition-all active:scale-[0.98] cursor-pointer"
+                  style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
                   <div className="flex items-center gap-3">
-                    <div className="text-right">
-                      <div className="text-xs font-bold text-white flex items-center gap-1 justify-end">
-                        {m.mvp && <Star className="h-3 w-3 text-primary" />}
-                        K/D/A: {m.kills}/{m.deaths}/{m.assists}
-                      </div>
-                      <div className="text-[10px] text-muted-foreground">Урон: {m.damage}</div>
+                    <div className={cn("w-2 h-8 rounded-full flex-shrink-0", m.won ? "bg-green-400" : "bg-red-400")} />
+                    <div>
+                      <span className="text-sm font-semibold text-white">Матч #{m.matchId}</span>
+                      <p className="text-[10px] text-white/35 mt-0.5">{formatDate(m.createdAt)}</p>
                     </div>
                   </div>
-                </Card>
+                  <div className="text-right">
+                    <span className={cn("text-xs font-bold uppercase", m.won ? "text-green-400" : "text-red-400")}>
+                      {m.won ? "Победа" : "Пораж."}
+                    </span>
+                    <p className="text-[10px] text-white/40 mt-0.5">K/D/A: {m.kills}/{m.deaths}/{m.assists}</p>
+                  </div>
+                </div>
               </Link>
             ))}
           </div>
-        </section>
+        </div>
       )}
     </div>
   )

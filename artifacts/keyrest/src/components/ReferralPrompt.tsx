@@ -1,14 +1,6 @@
 import { useState } from "react"
-import { Ticket, Loader2 } from "lucide-react"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Users, Loader2, X } from "lucide-react"
 import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
 import { useQueryClient } from "@tanstack/react-query"
 import { useGetMe, useRedeemReferral, getGetMeQueryKey } from "@/lib/api"
 import { useToast } from "@/hooks/use-toast"
@@ -21,84 +13,71 @@ export function ReferralPrompt() {
   const { toast } = useToast()
   const redeem = useRedeemReferral()
   const [code, setCode] = useState("")
-  const [dismissed, setDismissed] = useState(
-    () => localStorage.getItem(STORAGE_KEY) === "1",
-  )
+  const [dismissed, setDismissed] = useState(() => localStorage.getItem(STORAGE_KEY) === "1")
 
-  // Ask only new players who haven't applied a code and haven't skipped yet.
   const open = !dismissed && !!me && !me.referredBy && me.minerCount === 0
 
-  const close = () => {
-    localStorage.setItem(STORAGE_KEY, "1")
-    setDismissed(true)
-  }
+  const close = () => { localStorage.setItem(STORAGE_KEY, "1"); setDismissed(true) }
 
   const submit = () => {
     const value = code.trim()
     if (!value) return
-    redeem.mutate(
-      { data: { code: value } },
-      {
-        onSuccess: () => {
-          qc.invalidateQueries({ queryKey: getGetMeQueryKey() })
-          toast({
-            title: "Код принят!",
-            description: "Реферальный код успешно применён.",
-          })
-          close()
-        },
-        onError: () =>
-          toast({
-            title: "Не удалось применить код",
-            description: "Проверьте код и попробуйте снова.",
-            variant: "destructive",
-          }),
+    redeem.mutate({ data: { code: value } }, {
+      onSuccess: () => {
+        qc.invalidateQueries({ queryKey: getGetMeQueryKey() })
+        toast({ title: "Код принят!", description: "Реферальный код применён." })
+        close()
       },
-    )
+      onError: () => toast({ title: "Не удалось применить", description: "Проверьте код.", variant: "destructive" })
+    })
   }
 
+  if (!open) return null
+
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && close()}>
-      <DialogContent className="max-w-sm rounded-3xl">
-        <DialogHeader>
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10">
-            <Ticket className="h-6 w-6 text-primary" />
+    <div className="fixed inset-0 z-[100] flex items-end justify-center p-4 sm:items-center"
+      style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
+      <div className="w-full max-w-sm rounded-3xl p-6 space-y-5"
+        style={{ background: '#101524', border: '1px solid rgba(255,255,255,0.08)', boxShadow: '0 32px 80px rgba(0,0,0,0.8)' }}>
+        
+        {/* Close */}
+        <div className="flex items-center justify-between">
+          <div className="w-12 h-12 rounded-2xl flex items-center justify-center" style={{ background: 'rgba(245,166,35,0.1)', border: '1px solid rgba(245,166,35,0.2)' }}>
+            <Users className="h-6 w-6" style={{ color: '#F5A623' }} />
           </div>
-          <DialogTitle className="text-center">
-            Есть реферальный код?
-          </DialogTitle>
-          <DialogDescription className="text-center">
-            Если друг пригласил вас — введите его код. Позже это можно сделать
-            в профиле.
-          </DialogDescription>
-        </DialogHeader>
+          <button onClick={close} className="w-9 h-9 rounded-xl flex items-center justify-center text-white/40 hover:text-white transition-colors"
+            style={{ background: 'rgba(255,255,255,0.05)' }}>
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div>
+          <h2 className="text-lg font-display font-bold text-white">Есть реферальный код?</h2>
+          <p className="text-sm text-white/45 mt-1 leading-relaxed">Если друг пригласил вас — введите его код. Позже это можно сделать в профиле.</p>
+        </div>
+
         <Input
           placeholder="Напр. REST-XXXXX"
           value={code}
-          onChange={(e) => setCode(e.target.value)}
-          className="font-mono"
+          onChange={e => setCode(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && submit()}
+          className="h-12 rounded-xl font-mono text-white placeholder:text-white/25"
+          style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}
         />
+
         <div className="flex gap-2">
-          <Button
-            variant="outline"
-            onClick={close}
-            className="flex-1 rounded-xl font-semibold"
-          >
+          <button onClick={close}
+            className="flex-1 h-12 rounded-xl text-sm font-semibold text-white/50 transition-all"
+            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}>
             Пропустить
-          </Button>
-          <Button
-            onClick={submit}
-            disabled={!code.trim() || redeem.isPending}
-            className="flex-1 rounded-xl font-semibold"
-          >
-            {redeem.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              "Применить"
-            )}
-          </Button>
+          </button>
+          <button onClick={submit} disabled={!code.trim() || redeem.isPending}
+            className="flex-1 h-12 rounded-xl text-sm font-bold text-[#080C18] transition-all active:scale-[0.97] disabled:opacity-50"
+            style={{ background: 'linear-gradient(135deg, #F5A623, #E38A0E)' }}>
+            {redeem.isPending ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : "Применить"}
+          </button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </div>
   )
 }
