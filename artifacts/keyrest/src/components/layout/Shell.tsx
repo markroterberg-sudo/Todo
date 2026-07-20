@@ -31,7 +31,7 @@ export function Shell({ children }: ShellProps) {
         style={{ background: 'rgba(8,12,24,0.85)', backdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}
       >
         <Link href="/" className="flex items-center gap-0.5">
-          <span className="font-display text-xl font-bold tracking-tight" style={{ color: '#F5A623' }}>TOBDO</span>
+          <span className="font-display text-xl font-bold tracking-tight" style={{ color: '#F5A623' }}>TODO</span>
           <span className="font-display text-xl font-light tracking-tight text-white/90 ml-1">ARENA</span>
         </Link>
         <button

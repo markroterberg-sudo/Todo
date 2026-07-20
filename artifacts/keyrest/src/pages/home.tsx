@@ -220,9 +220,9 @@ export default function Home() {
           <div className="relative z-10 grid grid-cols-4 gap-2">
             {[
               { label: "K/D", value: me.kd != null ? me.kd.toFixed(2) : "0.00", icon: Target },
-              { label: "Победы", value: String(me.wins || 0), icon: Trophy },
-              { label: "Игры", value: String(participations), icon: Crosshair },
-              { label: "Винрейт", value: `${winrate}%`, icon: Crown, gold: true },
+              { label: "Wins", value: String(me.wins || 0), icon: Trophy },
+              { label: "Games", value: String(participations), icon: Crosshair },
+              { label: "Win Rate", value: `${winrate}%`, icon: Crown, gold: true },
             ].map(({ label, value, icon: Icon, gold }) => (
               <div key={label} className="flex flex-col items-center py-3 rounded-2xl"
                 style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.04)' }}>
@@ -270,6 +270,7 @@ export default function Home() {
       )}
 
       {/* Battle Pass */}
+      <div className="pt-1">
       <Link href="/pass">
         <div className="relative flex items-center gap-4 p-4 rounded-2xl overflow-hidden transition-all active:scale-[0.98] cursor-pointer"
           style={{
