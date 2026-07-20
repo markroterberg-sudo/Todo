@@ -29,6 +29,10 @@ async function buildAll() {
     // - use path traversal to read files (e.g. @google-cloud/secret-manager loads sibling .proto files)
     external: [
       "*.node",
+      // grammy's types.node.js does `require("./platform.node")` which the
+      // "*.node" pattern above wrongly matches as a native binary — keep the
+      // whole package external instead of bundling it.
+      "grammy",
       "sharp",
       "better-sqlite3",
       "sqlite3",
@@ -96,6 +100,8 @@ async function buildAll() {
       "wrangler",
       "zeromq",
       "zeromq-prebuilt",
+      // tesseract.js uses worker_threads + dynamic wasm loading internally
+      "tesseract.js",
       "playwright",
       "puppeteer",
       "puppeteer-core",

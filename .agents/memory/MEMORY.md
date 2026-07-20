@@ -1,0 +1,1 @@
+- [TOBDO Arena project](keyrest-app.md) — Telegram mini-app: Standoff 2 FACEIT 1v1 arena + idle mining; key invariants for money, matchmaking, OCR, bots, and deploy.
